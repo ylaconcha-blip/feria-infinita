@@ -2,7 +2,6 @@ import { MapContainer, TileLayer, ZoomControl } from 'react-leaflet';
 import { useState, useEffect } from 'react';
 import { supabase } from '../supabase';
 import MiMarker from './MiMarker';
-import SpiralLines from './SpiralLines';
 import CitySelector from './CitySelector';
 import FormularioFeria from './FormularioFeria';
 import './Mapa.css';
@@ -16,12 +15,25 @@ const southAmericaBounds = L.latLngBounds(
 export default function Mapa() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [data, setData] = useState([]);
+  const [registrosPorFeria, setRegistrosPorFeria] = useState({});
 
   useEffect(() => {
     supabase.from('mapa_ferias').select('*')
       .then(({ data: ferias, error }) => {
         if (error) console.error(error);
         else setData(ferias);
+      });
+
+    supabase.from('registros')
+      .select('id, feria_id, fecha_registro, hora_registro, oferta_endemica, descripcion, archivos(tipo, url_storage)')
+      .eq('estado', 'aprobado')
+      .order('fecha_registro', { ascending: true })
+      .order('hora_registro', { ascending: true })
+      .then(({ data: regs, error }) => {
+        if (error) { console.error(error); return; }
+        const porFeria = {};
+        regs.forEach((r) => { (porFeria[r.feria_id] ||= []).push(r); });
+        setRegistrosPorFeria(porFeria);
       });
   }, []);
 
@@ -41,10 +53,9 @@ export default function Mapa() {
   attribution='© MapTiler © OpenStreetMap'
 />
 
-        <SpiralLines />
         <CitySelector isFormOpen={isFormOpen} />
-        {data.map((item, index) => (
-          <MiMarker key={index} item={item} />
+        {data.map((item) => (
+          <MiMarker key={item.id} item={item} registros={registrosPorFeria[item.id] || []} />
         ))}
         <ZoomControl position="bottomright" />
       </MapContainer>

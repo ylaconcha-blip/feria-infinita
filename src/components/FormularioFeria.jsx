@@ -1,264 +1,203 @@
 import { useState } from 'react';
-import {
-  Box, Typography, TextField, FormControl,
-  Select, MenuItem, Button, IconButton, Slide, Paper
-} from '@mui/material';
-import { Close as CloseIcon, Add as AddIcon } from '@mui/icons-material';
 import { supabase } from '../supabase';
+
+const PAISES = ['Bolivia','Chile','Perú','Argentina','Colombia','Ecuador','México','Brasil','Uruguay','Paraguay','Venezuela'];
+const MAX_AUDIO = 50 * 1024 * 1024;
+const MAX_FOTO = 10 * 1024 * 1024;
+
+const campo = {
+  width: '100%', boxSizing: 'border-box', padding: '10px 12px',
+  background: 'var(--panel2)', color: 'var(--texto)',
+  border: '1px solid var(--borde)', borderRadius: 2,
+  fontFamily: 'Space Mono, monospace', fontSize: 13,
+};
+const etiqueta = {
+  display: 'block', marginBottom: 6, fontFamily: 'Space Mono, monospace',
+  fontSize: 10, letterSpacing: '0.15em', textTransform: 'uppercase',
+  color: 'var(--texto-muted)',
+};
 
 export default function FormularioFeria({ onToggle }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [mensaje, setMensaje] = useState(null);
   const [audioFile, setAudioFile] = useState(null);
   const [fotoFile, setFotoFile] = useState(null);
-  const [formData, setFormData] = useState({
-    nombre: '',
-    diasFuncionamiento: '',
-    ciudad: '',
-    pais: 'Bolivia',
-    descripcion: '',
-    lat: '',
-    lng: ''
+  const [autorizo, setAutorizo] = useState(false);
+  const [f, setF] = useState({
+    nombre: '', ciudad: '', pais: 'Bolivia', descripcion: '',
+    lat: '', lng: '', contribuyente: '', email: '',
   });
 
-  const handleInputChange = (field) => (event) => {
-    setFormData(prev => ({ ...prev, [field]: event.target.value }));
+  const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
+
+  const toggle = () => {
+    const n = !isOpen;
+    setIsOpen(n);
+    if (onToggle) onToggle(n);
   };
 
-  const toggleForm = () => {
-    const newState = !isOpen;
-    setIsOpen(newState);
-    if (onToggle) onToggle(newState);
+  const usarUbicacion = () => {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (p) => setF((s) => ({ ...s, lat: p.coords.latitude.toFixed(6), lng: p.coords.longitude.toFixed(6) })),
+      () => setMensaje({ ok: false, t: 'No se pudo obtener la ubicación.' })
+    );
   };
 
-  const handleSubmit = async () => {
+  const subir = async (bucket, file, feriaId) => {
+    const ext = (file.name.split('.').pop() || 'bin').toLowerCase();
+    const path = `${feriaId}/${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from(bucket).upload(path, file);
+    if (error) throw error;
+    const { data } = supabase.storage.from(bucket).getPublicUrl(path);
+    return { path, url: data.publicUrl, ext };
+  };
+
+  const enviar = async () => {
+    setMensaje(null);
+    const lat = parseFloat(f.lat);
+    const lng = parseFloat(f.lng);
+    if (!f.nombre.trim() || !f.ciudad.trim()) return setMensaje({ ok: false, t: 'Nombre y ciudad son obligatorios.' });
+    if (Number.isNaN(lat) || Number.isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180 || (lat === 0 && lng === 0))
+      return setMensaje({ ok: false, t: 'Indica latitud y longitud válidas.' });
+    if (!autorizo) return setMensaje({ ok: false, t: 'Debes aceptar la licencia para enviar.' });
+    if (audioFile && audioFile.size > MAX_AUDIO) return setMensaje({ ok: false, t: 'El audio supera 50 MB.' });
+    if (fotoFile && fotoFile.size > MAX_FOTO) return setMensaje({ ok: false, t: 'La foto supera 10 MB.' });
+
+    setEnviando(true);
     try {
-      const { data: contribuyente, error: errContrib } = await supabase
-        .from('contribuyentes')
-        .upsert({
-          nombre: formData.nombre || 'Anónimo',
-          email: `anon_${Date.now()}@feriainfinita.cl`,
-          pais: formData.pais,
-          autorizo_cc: true,
-          autorizo_publicacion: true
-        }, { onConflict: 'email' })
-        .select()
-        .single();
+      const { data, error } = await supabase.rpc('enviar_feria', {
+        p_nombre: f.nombre, p_ciudad: f.ciudad, p_pais: f.pais,
+        p_lat: lat, p_lng: lng, p_descripcion: f.descripcion,
+        p_autorizo_cc: autorizo,
+        p_contribuyente: f.contribuyente || null,
+        p_email: f.email || null,
+      });
+      if (error) throw error;
 
-      if (errContrib) throw errContrib;
-
-      const { data: feria, error: errFeria } = await supabase
-        .from('ferias')
-        .insert({
-          nombre: formData.nombre,
-          escala: 'municipal',
-          ciudad: formData.ciudad,
-          pais: formData.pais,
-          lat: parseFloat(formData.lat) || 0,
-          lng: parseFloat(formData.lng) || 0,
-          descripcion: formData.descripcion,
-          estado: 'pendiente'
-        })
-        .select()
-        .single();
-
-      if (errFeria) throw errFeria;
-
-      const { data: registro, error: errReg } = await supabase
-        .from('registros')
-        .insert({
-          feria_id: feria.id,
-          contribuyente_id: contribuyente.id,
-          descripcion: formData.descripcion,
-          estado: 'pendiente'
-        })
-        .select()
-        .single();
-
-      if (errReg) throw errReg;
-
-      if (audioFile) {
-        const audioExt = audioFile.name.split('.').pop();
-        const audioPath = `${feria.id}/${Date.now()}.${audioExt}`;
-        const { error: errAudio } = await supabase.storage
-          .from('audios').upload(audioPath, audioFile);
-        if (!errAudio) {
-          const { data: audioUrl } = supabase.storage
-            .from('audios').getPublicUrl(audioPath);
-          await supabase.from('archivos').insert({
-            registro_id: registro.id,
-            tipo: 'audio',
-            url_storage: audioUrl.publicUrl,
-            bucket: 'audios',
-            path_storage: audioPath,
-            nombre_original: audioFile.name,
-            tamano_bytes: audioFile.size,
-            formato: audioExt
-          });
-        }
+      const adjuntos = [['audios', audioFile, 'audio'], ['fotos', fotoFile, 'fotografia']];
+      for (const [bucket, file, tipo] of adjuntos) {
+        if (!file) continue;
+        const up = await subir(bucket, file, data.feria_id);
+        const { error: e2 } = await supabase.rpc('adjuntar_archivo', {
+          p_registro_id: data.registro_id, p_tipo: tipo, p_url: up.url, p_bucket: bucket,
+          p_path: up.path, p_nombre: file.name, p_bytes: file.size, p_formato: up.ext,
+        });
+        if (e2) throw e2;
       }
 
-      if (fotoFile) {
-        const fotoExt = fotoFile.name.split('.').pop();
-        const fotoPath = `${feria.id}/${Date.now()}.${fotoExt}`;
-        const { error: errFoto } = await supabase.storage
-          .from('fotos').upload(fotoPath, fotoFile);
-        if (!errFoto) {
-          const { data: fotoUrl } = supabase.storage
-            .from('fotos').getPublicUrl(fotoPath);
-          await supabase.from('archivos').insert({
-            registro_id: registro.id,
-            tipo: 'fotografia',
-            url_storage: fotoUrl.publicUrl,
-            bucket: 'fotos',
-            path_storage: fotoPath,
-            nombre_original: fotoFile.name,
-            tamano_bytes: fotoFile.size,
-            formato: fotoExt
-          });
-        }
-      }
-
-      alert('¡Feria enviada! Quedará visible después de moderación.');
-      setFormData({ nombre: '', diasFuncionamiento: '', ciudad: '',
-        pais: 'Bolivia', descripcion: '', lat: '', lng: '' });
-      setAudioFile(null);
-      setFotoFile(null);
-
+      setMensaje({ ok: true, t: 'Feria enviada. Quedará visible después de moderación.' });
+      setF({ nombre: '', ciudad: '', pais: 'Bolivia', descripcion: '', lat: '', lng: '', contribuyente: '', email: '' });
+      setAudioFile(null); setFotoFile(null); setAutorizo(false);
     } catch (err) {
-      console.error('Error al enviar:', err.message);
-      alert('Error al enviar: ' + err.message);
+      console.error(err);
+      setMensaje({ ok: false, t: 'No se pudo enviar: ' + (err.message || 'error desconocido') });
+    } finally {
+      setEnviando(false);
     }
-
-    setIsOpen(false);
-    if (onToggle) onToggle(false);
   };
 
   return (
     <>
-      <IconButton
-        onClick={toggleForm}
-        sx={{
-   position: 'fixed',
-  left: { xs: '20px', md: isOpen ? '420px' : '20px' },
-  top: { xs: 'unset', md: '50%' },
-  bottom: { xs: '20px', md: 'unset' },
-  transform: { xs: 'none', md: 'translateY(-50%)' },
-  zIndex: 1001,
-  backgroundColor: 'var(--acento)',
-  color: 'var(--fondo)',
-  '&:hover': { backgroundColor: '#a8d420' },
-  width: { xs: 48, md: 56 },
-  height: { xs: 48, md: 56 }
-}}
+      <button
+        onClick={toggle}
+        aria-label={isOpen ? 'Cerrar formulario' : 'Agregar feria'}
+        style={{
+          position: 'fixed', zIndex: 1001, left: isOpen ? 420 : 20, bottom: 20,
+          width: 52, height: 52, borderRadius: '50%', border: 'none', cursor: 'pointer',
+          background: 'var(--acento)', color: 'var(--fondo)', fontSize: 26, fontWeight: 700,
+          transition: 'left .25s ease',
+        }}
       >
-        {isOpen ? <CloseIcon /> : <AddIcon />}
-      </IconButton>
+        {isOpen ? '×' : '+'}
+      </button>
 
-      <Slide direction="right" in={isOpen} mountOnEnter unmountOnExit>
-        <Paper sx={{
-          position: 'fixed', left: 0, top: 0,
-  height: '100vh', width: { xs: '100%', md: '400px' },
-  zIndex: 1000, overflowY: 'auto', display: 'flex', flexDirection: 'column',
-  background: 'var(--panel)',
-  borderRight: '1px solid var(--borde-hover)',
-  borderRadius: 0,
+      {isOpen && (
+        <aside style={{
+          position: 'fixed', left: 0, top: 0, height: '100vh', width: 400, maxWidth: '100%',
+          zIndex: 1000, overflowY: 'auto', boxSizing: 'border-box', padding: '72px 24px 32px',
+          background: 'var(--panel)', borderRight: '1px solid var(--borde-hover)',
+          color: 'var(--texto)', fontFamily: 'Space Mono, monospace',
         }}>
-          <Box sx={{ padding: 3, flexGrow: 1 }}>
-            <Typography variant="h6" sx={{ marginBottom: 3, color: '#512876', fontWeight: 'bold' }}>
-              Ingresa datos de la feria
-            </Typography>
+          <h2 style={{ fontFamily: 'Bungee, sans-serif', fontSize: 20, margin: '0 0 24px', color: 'var(--acento)', fontWeight: 400 }}>
+            Suma una feria
+          </h2>
 
-            {['nombre', 'ciudad'].map(field => (
-              <Box key={field} sx={{ marginBottom: 2 }}>
-                <Typography variant="subtitle2" sx={{ marginBottom: 0.5, textTransform: 'capitalize' }}>
-                  {field}
-                </Typography>
-                <TextField fullWidth size="small"
-                  value={formData[field]}
-                  onChange={handleInputChange(field)}
-                />
-              </Box>
-            ))}
+          <label style={etiqueta}>Nombre de la feria *</label>
+          <input style={campo} value={f.nombre} onChange={set('nombre')} maxLength={120} />
 
-            <Box sx={{ marginBottom: 2 }}>
-              <Typography variant="subtitle2" sx={{ marginBottom: 0.5 }}>País</Typography>
-              <FormControl fullWidth size="small">
-                <Select value={formData.pais} onChange={handleInputChange('pais')}>
-                  {['Bolivia','Chile','Perú','Argentina','Colombia','Ecuador',
-                    'México','Brasil','Uruguay','Paraguay','Venezuela'].map(p => (
-                    <MenuItem key={p} value={p}>{p}</MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            </Box>
+          <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+            <div style={{ flex: 1 }}>
+              <label style={etiqueta}>Ciudad *</label>
+              <input style={campo} value={f.ciudad} onChange={set('ciudad')} maxLength={120} />
+            </div>
+            <div style={{ flex: 1 }}>
+              <label style={etiqueta}>País</label>
+              <select style={campo} value={f.pais} onChange={set('pais')}>
+                {PAISES.map((p) => <option key={p} value={p}>{p}</option>)}
+              </select>
+            </div>
+          </div>
 
-            <Box sx={{ display: 'flex', gap: 1, marginBottom: 2 }}>
-              <Box sx={{ flex: 1 }}>
-                <Typography variant="subtitle2" sx={{ marginBottom: 0.5 }}>Latitud</Typography>
-                <TextField fullWidth size="small" placeholder="-16.498"
-                  value={formData.lat} onChange={handleInputChange('lat')} />
-              </Box>
-              <Box sx={{ flex: 1 }}>
-                <Typography variant="subtitle2" sx={{ marginBottom: 0.5 }}>Longitud</Typography>
-                <TextField fullWidth size="small" placeholder="-68.164"
-                  value={formData.lng} onChange={handleInputChange('lng')} />
-              </Box>
-            </Box>
+          <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+            <div style={{ flex: 1 }}>
+              <label style={etiqueta}>Latitud *</label>
+              <input style={campo} placeholder="-16.498" value={f.lat} onChange={set('lat')} inputMode="decimal" />
+            </div>
+            <div style={{ flex: 1 }}>
+              <label style={etiqueta}>Longitud *</label>
+              <input style={campo} placeholder="-68.164" value={f.lng} onChange={set('lng')} inputMode="decimal" />
+            </div>
+          </div>
+          <button type="button" onClick={usarUbicacion} style={{
+            marginTop: 8, background: 'none', border: '1px solid var(--borde-hover)', color: 'var(--acento)',
+            padding: '6px 10px', fontFamily: 'inherit', fontSize: 11, cursor: 'pointer', borderRadius: 2,
+          }}>
+            Usar mi ubicación actual
+          </button>
 
-            <Box sx={{ marginBottom: 2 }}>
-              <Typography variant="subtitle2" sx={{ marginBottom: 0.5 }}>Descripción</Typography>
-              <TextField fullWidth multiline rows={3}
-                value={formData.descripcion}
-                onChange={handleInputChange('descripcion')}
-              />
-            </Box>
+          <label style={{ ...etiqueta, marginTop: 16 }}>Descripción</label>
+          <textarea style={{ ...campo, resize: 'vertical' }} rows={3} value={f.descripcion} onChange={set('descripcion')} maxLength={2000} />
 
-            <Box sx={{ marginBottom: 2 }}>
-              <Typography variant="subtitle2" sx={{ marginBottom: 0.5 }}>
-                Audio (WAV o MP3)
-              </Typography>
-              <input type="file" accept="audio/*"
-                onChange={(e) => setAudioFile(e.target.files[0])}
-                style={{ width: '100%' }}
-              />
-              {audioFile && (
-                <Typography variant="caption" color="success.main">
-                  {audioFile.name}
-                </Typography>
-              )}
-            </Box>
+          <label style={{ ...etiqueta, marginTop: 16 }}>Audio (WAV, MP3, máx. 50 MB)</label>
+          <input type="file" accept="audio/*" onChange={(e) => setAudioFile(e.target.files[0] || null)}
+            style={{ ...campo, padding: 8 }} />
 
-            <Box sx={{ marginBottom: 3 }}>
-              <Typography variant="subtitle2" sx={{ marginBottom: 0.5 }}>
-                Fotografía (JPG o PNG)
-              </Typography>
-              <input type="file" accept="image/*"
-                onChange={(e) => setFotoFile(e.target.files[0])}
-                style={{ width: '100%' }}
-              />
-              {fotoFile && (
-                <Typography variant="caption" color="success.main">
-                  {fotoFile.name}
-                </Typography>
-              )}
-            </Box>
+          <label style={{ ...etiqueta, marginTop: 16 }}>Fotografía (JPG, PNG, máx. 10 MB)</label>
+          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFotoFile(e.target.files[0] || null)}
+            style={{ ...campo, padding: 8 }} />
 
-            <Button fullWidth onClick={handleSubmit}
-              sx={{
-                backgroundColor: 'var(--acento)',
-  color: 'var(--fondo)',
-  py: 1.5, fontWeight: 'bold',
-  fontFamily: 'Space Mono, monospace',
-  fontSize: '11px', letterSpacing: '0.15em',
-  borderRadius: '2px',
-  '&:hover': { backgroundColor: '#a8d420' }
-              }}
-            >
-              Agregar al mapa →
-            </Button>
-          </Box>
-        </Paper>
-      </Slide>
+          <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+            <div style={{ flex: 1 }}>
+              <label style={etiqueta}>Tu nombre (opcional)</label>
+              <input style={campo} value={f.contribuyente} onChange={set('contribuyente')} maxLength={120} />
+            </div>
+            <div style={{ flex: 1 }}>
+              <label style={etiqueta}>Email (opcional)</label>
+              <input style={campo} type="email" value={f.email} onChange={set('email')} maxLength={160} />
+            </div>
+          </div>
+
+          <label style={{ display: 'flex', gap: 10, marginTop: 20, fontSize: 12, lineHeight: 1.5, cursor: 'pointer' }}>
+            <input type="checkbox" checked={autorizo} onChange={(e) => setAutorizo(e.target.checked)} style={{ marginTop: 3 }} />
+            <span>Autorizo la publicación de este material bajo licencia Creative Commons.</span>
+          </label>
+
+          {mensaje && (
+            <p style={{ marginTop: 16, fontSize: 12, color: mensaje.ok ? 'var(--acento)' : 'var(--naranja)' }}>{mensaje.t}</p>
+          )}
+
+          <button onClick={enviar} disabled={enviando} style={{
+            width: '100%', marginTop: 20, padding: '14px 0', border: 'none', borderRadius: 2,
+            background: 'var(--acento)', color: 'var(--fondo)', fontFamily: 'Space Mono, monospace',
+            fontWeight: 700, fontSize: 11, letterSpacing: '0.15em', cursor: enviando ? 'wait' : 'pointer',
+            opacity: enviando ? 0.6 : 1,
+          }}>
+            {enviando ? 'ENVIANDO…' : 'AGREGAR AL MAPA →'}
+          </button>
+        </aside>
+      )}
     </>
   );
 }
