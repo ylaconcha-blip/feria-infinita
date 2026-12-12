@@ -9,9 +9,6 @@ import './Mapa.css';
 import L from 'leaflet';
 import '../lib/zoomSuave';
 
-// Abarca desde México hasta la Patagonia (CDMX está en lng -99)
-const limites = L.latLngBounds(L.latLng(-60.0, -125.0), L.latLng(35.0, -24.0));
-
 // La key de MapTiler va en el código público: restringirla por origen en el panel de MapTiler
 const MAPTILER_KEY = 'lmlk6XPIfLVg4GXasvel';
 const ESTILOS = [
@@ -136,9 +133,7 @@ export default function Mapa() {
 
       <MapContainer
         center={[-8.700, -72.082]}
-        zoom={5} minZoom={3} maxZoom={17}
-        maxBounds={limites}
-        maxBoundsViscosity={0.6}
+        zoom={5} minZoom={2.5} maxZoom={17}
         scrollWheelZoom={false}
         zoomSuave
         zoomSnap={0.25}

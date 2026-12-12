@@ -41,12 +41,12 @@ function ContenidoPopup({ item, registros }) {
   return (
     <div style={{
       fontFamily: 'var(--font-ui)', background: 'var(--panel)', color: 'var(--texto)',
-      borderRadius: 3, overflow: 'hidden', margin: '-14px -20px',
+      borderRadius: 3, overflow: 'hidden', margin: 0,
     }}>
       {actual && (
         <div style={{ position: 'relative', background: 'var(--panel2)' }}>
           <img src={actual.url} alt={item.nombre}
-            style={{ width: '100%', aspectRatio: '4/3', objectFit: 'cover', display: 'block' }} />
+            style={{ width: '100%', aspectRatio: '16/10', objectFit: 'cover', display: 'block' }} />
           {fotosFinal.length > 1 && (
             <>
               <button type="button" aria-label="Foto anterior" style={flecha('left')} onClick={() => mover(-1)}>‹</button>
@@ -70,7 +70,7 @@ function ContenidoPopup({ item, registros }) {
         <div style={{ ...etiqueta, marginBottom: 8 }}>
           Audios de campo{audios.length ? ` (${audios.length})` : ''}
         </div>
-        <div style={{ maxHeight: 230, overflowY: 'auto', paddingRight: 4 }}>
+        <div style={{ maxHeight: 'min(230px, 26vh)', overflowY: 'auto', paddingRight: 4 }}>
           {audios.length === 0 && item.audio_url && <Reproductor src={item.audio_url} />}
           {audios.map(({ r, audio }, n) => {
             const activo = actual && actual.registroId === r.id;
@@ -112,7 +112,11 @@ export default function MiMarker({ item, registros = [] }) {
     <>
       <CircleMarker center={centro} radius={17} fillOpacity={0.2} fillColor={ROJO} color={ROJO} weight={1} opacity={0.5} interactive={false} />
       <CircleMarker center={centro} radius={8} fillOpacity={1} fillColor={ROJO} color="#1A1A1A" weight={2.5} opacity={1}>
-        <Popup minWidth={300} maxWidth={340}>
+        <Popup
+          minWidth={300} maxWidth={340}
+          maxHeight={Math.max(320, window.innerHeight - 170)}
+          autoPanPaddingTopLeft={[24, 76]} autoPanPaddingBottomRight={[24, 28]}
+        >
           <ContenidoPopup item={item} registros={registros} />
         </Popup>
       </CircleMarker>
