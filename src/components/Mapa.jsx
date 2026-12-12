@@ -7,9 +7,10 @@ import FormularioFeria from './FormularioFeria';
 import './Mapa.css';
 import L from 'leaflet';
 
+// Abarca desde México hasta la Patagonia (CDMX está en lng -99, fuera del encuadre anterior)
 const southAmericaBounds = L.latLngBounds(
-  L.latLng(-66.0, -92.0),
-  L.latLng(23.0, -24.0)
+  L.latLng(-60.0, -125.0),
+  L.latLng(35.0, -24.0)
 );
 
 export default function Mapa() {
@@ -53,7 +54,7 @@ export default function Mapa() {
   attribution='© MapTiler © OpenStreetMap'
 />
 
-        <CitySelector isFormOpen={isFormOpen} />
+        <CitySelector isFormOpen={isFormOpen} ferias={data} />
         {data.map((item) => (
           <MiMarker key={item.id} item={item} registros={registrosPorFeria[item.id] || []} />
         ))}

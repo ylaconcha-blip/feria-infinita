@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Intro from './Intro';
 import Mapa from './Mapa';
 import Proyecto from './Proyecto';
+import Audios from './Audios';
 import { Routes, Route, useLocation } from 'react-router';
 import Header from './Header';
 
@@ -25,6 +26,7 @@ export default function Inicio() {
       }}>
         <Routes>
           <Route path="/" element={<Mapa />} />
+          <Route path="/audios" element={<Audios />} />
           <Route path="/proyecto" element={<Proyecto />} />
         </Routes>
       </main>

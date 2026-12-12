@@ -43,6 +43,18 @@ function Header() {
           </div>
         </NavLink>
 
+        <NavLink to="/audios" style={{ textDecoration: 'none' }}>
+          <div style={{
+            fontSize: '9px', letterSpacing: '0.15em', textTransform: 'uppercase',
+            color: 'var(--texto-muted)', padding: '5px 10px', cursor: 'pointer',
+          }}
+            onMouseEnter={e => e.target.style.color = 'var(--texto)'}
+            onMouseLeave={e => e.target.style.color = 'var(--texto-muted)'}
+          >
+            Audios
+          </div>
+        </NavLink>
+
         <NavLink to="/proyecto" style={{ textDecoration: 'none' }}>
           <div style={{
             fontSize: '9px', letterSpacing: '0.15em', textTransform: 'uppercase',
