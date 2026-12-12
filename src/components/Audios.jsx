@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../supabase';
+import Reproductor from './Reproductor';
 
-const LIME = '#C8F535';
-const MUTED = 'rgba(238,245,216,0.45)';
+const LIME = 'var(--acento)';
 
 const fmtFecha = (f) => (f ? f.split('-').reverse().join('/') : '');
 const fmtHora = (h) => (h ? h.slice(0, 5) : '');
@@ -10,7 +10,6 @@ const fmtHora = (h) => (h ? h.slice(0, 5) : '');
 export default function Audios() {
   const [registros, setRegistros] = useState(null);
   const [error, setError] = useState(null);
-  const raiz = useRef(null);
 
   useEffect(() => {
     supabase.from('registros')
@@ -40,46 +39,44 @@ export default function Audios() {
 
   const total = grupos.reduce((n, g) => n + g.items.length, 0);
 
-  const alReproducir = (e) => {
-    raiz.current?.querySelectorAll('audio').forEach((a) => { if (a !== e.currentTarget) a.pause(); });
-  };
-
   return (
-    <div ref={raiz} style={{ minHeight: '100vh', background: '#0C0F08', paddingTop: '52px', color: '#EEF5D8', fontFamily: 'Space Mono, monospace' }}>
-      <div style={{ maxWidth: 760, margin: '0 auto', padding: '48px 24px 80px' }}>
-        <div style={{ fontSize: 9, letterSpacing: '0.2em', textTransform: 'uppercase', color: LIME, marginBottom: 10 }}>Archivo sonoro</div>
-        <h1 style={{ fontFamily: 'Bungee, sans-serif', fontWeight: 400, fontSize: 28, margin: '0 0 8px' }}>Todos los audios</h1>
-        <div style={{ fontSize: 11, color: MUTED, marginBottom: 40 }}>
+    <div style={{ minHeight: '100vh', background: 'var(--fondo)', paddingTop: 52, color: 'var(--texto)', fontFamily: 'var(--font-ui)' }}>
+      <div style={{ maxWidth: 780, margin: '0 auto', padding: '48px 20px 80px' }}>
+        <div style={{ fontSize: 12, letterSpacing: '0.18em', textTransform: 'uppercase', color: LIME, marginBottom: 10 }}>Archivo sonoro</div>
+        <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: 'clamp(30px, 6vw, 44px)', lineHeight: 1, margin: '0 0 10px' }}>
+          Todos los audios
+        </h1>
+        <div style={{ fontSize: 14, color: 'var(--texto-muted)', marginBottom: 44 }}>
           {registros ? `${total} grabaciones en ${grupos.length} ferias` : 'Cargando…'}
         </div>
 
-        {error && <div style={{ color: '#FF5E1A', fontSize: 12 }}>{error}</div>}
+        {error && <div style={{ color: 'var(--naranja)', fontSize: 14 }}>{error}</div>}
 
         {grupos.map(({ feria, items }) => (
-          <section key={feria.id} style={{ marginBottom: 40 }}>
-            <div style={{ borderBottom: '1px solid rgba(200,245,53,0.15)', paddingBottom: 8, marginBottom: 14 }}>
-              <div style={{ fontFamily: 'Bungee, sans-serif', fontSize: 16, lineHeight: 1.2 }}>{feria.nombre}</div>
-              <div style={{ fontSize: 10, color: MUTED, letterSpacing: '0.1em', textTransform: 'uppercase', marginTop: 4 }}>
+          <section key={feria.id} style={{ marginBottom: 44 }}>
+            <div style={{ borderBottom: '1px solid var(--borde)', paddingBottom: 10, marginBottom: 14 }}>
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, lineHeight: 1.15 }}>{feria.nombre}</div>
+              <div style={{ fontSize: 12, color: 'var(--texto-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginTop: 6 }}>
                 {feria.ciudad} · {feria.pais} · {items.length} {items.length === 1 ? 'audio' : 'audios'}
               </div>
             </div>
             {items.map(({ r, audio, foto }, n) => (
-              <div key={r.id} style={{ display: 'flex', gap: 12, background: '#161A10', borderRadius: 3, padding: 10, marginBottom: 8 }}>
+              <div key={r.id} style={{ display: 'flex', gap: 14, background: 'var(--panel)', borderRadius: 3, padding: 12, marginBottom: 10 }}>
                 {foto && (
                   <img src={foto.url_storage} alt="" loading="lazy"
-                    style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 2, flexShrink: 0 }} />
+                    style={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 2, flexShrink: 0 }} />
                 )}
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 11, marginBottom: 6 }}>
-                    <span style={{ color: LIME }}>{String(n + 1).padStart(2, '0')}</span>
+                <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 8 }}>
+                  <div style={{ fontSize: 14, lineHeight: 1.35 }}>
+                    <span style={{ color: LIME, fontWeight: 700 }}>{String(n + 1).padStart(2, '0')}</span>
                     {(r.fecha_registro || r.hora_registro) && (
-                      <span style={{ color: MUTED }}> · {fmtFecha(r.fecha_registro)} {fmtHora(r.hora_registro)}</span>
+                      <span style={{ color: 'var(--texto-muted)' }}> · {fmtFecha(r.fecha_registro)} {fmtHora(r.hora_registro)}</span>
                     )}
                     {(r.oferta_endemica || r.descripcion) && (
-                      <span style={{ color: MUTED }}> · {r.oferta_endemica || r.descripcion}</span>
+                      <span style={{ color: 'var(--texto-muted)' }}> · {r.oferta_endemica || r.descripcion}</span>
                     )}
                   </div>
-                  <audio controls preload="none" src={audio.url_storage} onPlay={alReproducir} style={{ width: '100%', height: 30 }} />
+                  <Reproductor src={audio.url_storage} duracion={audio.duracion_segundos} />
                 </div>
               </div>
             ))}

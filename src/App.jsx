@@ -6,24 +6,24 @@ import { BrowserRouter } from 'react-router';
 function App() {
   const theme = createTheme({
     palette: {
-      mode: 'dark',
-      primary: { main: '#C8F535' },
-      secondary: { main: '#1E90FF' },
+      mode: 'light',
+      primary: { main: '#D3382B' },
+      secondary: { main: '#3F7A52' },
       background: {
-        default: '#0C0F08',
-        paper: '#161A10',
+        default: '#E4E8D6',
+        paper: '#FFF8E1',
       },
       text: {
-        primary: '#EEF5D8',
-        secondary: 'rgba(238,245,216,0.5)',
+        primary: '#1A1A1A',
+        secondary: 'rgba(26,26,26,0.68)',
       },
     },
     typography: {
-      fontFamily: ['Space Mono', 'monospace'].join(','),
+      fontFamily: 'var(--font-ui)',
       fontSize: 14,
-      h1: { fontFamily: 'Bungee, sans-serif' },
-      h2: { fontFamily: 'Bungee, sans-serif' },
-      h6: { fontFamily: 'Bungee, sans-serif' },
+      h1: { fontFamily: 'var(--font-display)' },
+      h2: { fontFamily: 'var(--font-display)' },
+      h6: { fontFamily: 'var(--font-display)' },
     },
   });
 

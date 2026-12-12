@@ -59,7 +59,7 @@ export default function CitySelector({ isFormOpen = false, ferias = [] }) {
       borderRadius: '3px', padding: '12px 14px', minWidth: '180px',
     }}>
       <div style={{
-        fontSize: '9px', letterSpacing: '0.2em', textTransform: 'uppercase',
+        fontSize: '11px', letterSpacing: '0.2em', textTransform: 'uppercase',
         color: 'var(--acento)', marginBottom: '10px',
       }}>
         Seleccionar ciudad
@@ -69,18 +69,18 @@ export default function CitySelector({ isFormOpen = false, ferias = [] }) {
         onChange={handleCityChange}
         style={{
           width: '100%', background: 'var(--panel2)', border: '1px solid var(--borde-hover)',
-          color: 'var(--texto)', fontFamily: 'Space Mono, monospace', fontSize: '11px',
+          color: 'var(--texto)', fontFamily: 'var(--font-ui)', fontSize: '13px',
           padding: '7px 10px', borderRadius: '2px', cursor: 'pointer', outline: 'none',
           appearance: 'none',
-          backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7'%3E%3Cpath d='M0 0l5 7 5-7z' fill='%23C8F535'/%3E%3C/svg%3E")`,
+          backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7'%3E%3Cpath d='M0 0l5 7 5-7z' fill='%23D3382B'/%3E%3C/svg%3E")`,
           backgroundRepeat: 'no-repeat', backgroundPosition: 'right 10px center', paddingRight: '28px',
         }}
       >
-        <option value="Todas" style={{ background: '#1C2114' }}>Todas las ciudades</option>
+        <option value="Todas" style={{ background: '#FFF8E1' }}>Todas las ciudades</option>
         {grupos.map((g) => (
-          <optgroup key={g.pais} label={g.pais} style={{ background: '#1C2114' }}>
+          <optgroup key={g.pais} label={g.pais} style={{ background: '#FFF8E1' }}>
             {g.ciudades.map((c) => (
-              <option key={`${g.pais}|${c.ciudad}`} value={`${g.pais}|${c.ciudad}`} style={{ background: '#1C2114' }}>
+              <option key={`${g.pais}|${c.ciudad}`} value={`${g.pais}|${c.ciudad}`} style={{ background: '#FFF8E1' }}>
                 {c.ciudad}
               </option>
             ))}

@@ -18,12 +18,9 @@ export default function Inicio() {
 
       <Header />
 
-      <main style={{
-        flex: 1,
-        position: 'relative',
-        overflow: isMapRoute ? 'hidden' : 'auto',
-        height: isMapRoute ? 'calc(100vh - 52px - 64px)' : 'auto',
-      }}>
+      <main style={isMapRoute
+        ? { flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden', paddingTop: '52px', boxSizing: 'border-box' }
+        : { flex: 1, position: 'relative', overflow: 'auto' }}>
         <Routes>
           <Route path="/" element={<Mapa />} />
           <Route path="/audios" element={<Audios />} />
@@ -31,24 +28,6 @@ export default function Inicio() {
         </Routes>
       </main>
 
-      {isMapRoute && (
-        <footer style={{
-          width: '100%',
-          height: '64px',
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          gap: '2rem',
-          background: 'white',
-          borderTop: '1px solid rgba(0,0,0,0.1)',
-          flexShrink: 0,
-        }}>
-          <img src="/feria-infinita/logo_outro.png" alt="Logo Outro"
-            style={{ height: '36px', objectFit: 'contain' }} />
-          <img src="/feria-infinita/logo_lab.png" alt="Logo Lab"
-            style={{ height: '36px', objectFit: 'contain' }} />
-        </footer>
-      )}
     </div>
   );
 }

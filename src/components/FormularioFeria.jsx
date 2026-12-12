@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { supabase } from '../supabase';
 
 const PAISES = ['Bolivia','Chile','Perú','Argentina','Colombia','Ecuador','México','Brasil','Uruguay','Paraguay','Venezuela'];
@@ -9,11 +9,11 @@ const campo = {
   width: '100%', boxSizing: 'border-box', padding: '10px 12px',
   background: 'var(--panel2)', color: 'var(--texto)',
   border: '1px solid var(--borde)', borderRadius: 2,
-  fontFamily: 'Space Mono, monospace', fontSize: 13,
+  fontFamily: 'var(--font-ui)', fontSize: 15,
 };
 const etiqueta = {
-  display: 'block', marginBottom: 6, fontFamily: 'Space Mono, monospace',
-  fontSize: 10, letterSpacing: '0.15em', textTransform: 'uppercase',
+  display: 'block', marginBottom: 6, fontFamily: 'var(--font-ui)',
+  fontSize: 12, letterSpacing: '0.15em', textTransform: 'uppercase',
   color: 'var(--texto-muted)',
 };
 
@@ -28,6 +28,12 @@ export default function FormularioFeria({ onToggle }) {
     nombre: '', ciudad: '', pais: 'Bolivia', descripcion: '',
     lat: '', lng: '', contribuyente: '', email: '',
   });
+
+  useEffect(() => {
+    const abrir = () => { setIsOpen(true); if (onToggle) onToggle(true); };
+    window.addEventListener('abrir-formulario', abrir);
+    return () => window.removeEventListener('abrir-formulario', abrir);
+  }, [onToggle]);
 
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
 
@@ -106,7 +112,7 @@ export default function FormularioFeria({ onToggle }) {
         style={{
           position: 'fixed', zIndex: 1001, left: isOpen ? 420 : 20, bottom: 20,
           width: 52, height: 52, borderRadius: '50%', border: 'none', cursor: 'pointer',
-          background: 'var(--acento)', color: 'var(--fondo)', fontSize: 26, fontWeight: 700,
+          background: 'var(--acento)', color: 'var(--crema)', fontSize: 26, fontWeight: 700,
           transition: 'left .25s ease',
         }}
       >
@@ -118,9 +124,9 @@ export default function FormularioFeria({ onToggle }) {
           position: 'fixed', left: 0, top: 0, height: '100vh', width: 400, maxWidth: '100%',
           zIndex: 1000, overflowY: 'auto', boxSizing: 'border-box', padding: '72px 24px 32px',
           background: 'var(--panel)', borderRight: '1px solid var(--borde-hover)',
-          color: 'var(--texto)', fontFamily: 'Space Mono, monospace',
+          color: 'var(--texto)', fontFamily: 'var(--font-ui)',
         }}>
-          <h2 style={{ fontFamily: 'Bungee, sans-serif', fontSize: 20, margin: '0 0 24px', color: 'var(--acento)', fontWeight: 400 }}>
+          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 20, margin: '0 0 24px', color: 'var(--acento)', fontWeight: 400 }}>
             Suma una feria
           </h2>
 
@@ -152,7 +158,7 @@ export default function FormularioFeria({ onToggle }) {
           </div>
           <button type="button" onClick={usarUbicacion} style={{
             marginTop: 8, background: 'none', border: '1px solid var(--borde-hover)', color: 'var(--acento)',
-            padding: '6px 10px', fontFamily: 'inherit', fontSize: 11, cursor: 'pointer', borderRadius: 2,
+            padding: '6px 10px', fontFamily: 'inherit', fontSize: 13, cursor: 'pointer', borderRadius: 2,
           }}>
             Usar mi ubicación actual
           </button>
@@ -179,19 +185,19 @@ export default function FormularioFeria({ onToggle }) {
             </div>
           </div>
 
-          <label style={{ display: 'flex', gap: 10, marginTop: 20, fontSize: 12, lineHeight: 1.5, cursor: 'pointer' }}>
+          <label style={{ display: 'flex', gap: 10, marginTop: 20, fontSize: 14, lineHeight: 1.5, cursor: 'pointer' }}>
             <input type="checkbox" checked={autorizo} onChange={(e) => setAutorizo(e.target.checked)} style={{ marginTop: 3 }} />
             <span>Autorizo la publicación de este material bajo licencia Creative Commons.</span>
           </label>
 
           {mensaje && (
-            <p style={{ marginTop: 16, fontSize: 12, color: mensaje.ok ? 'var(--acento)' : 'var(--naranja)' }}>{mensaje.t}</p>
+            <p style={{ marginTop: 16, fontSize: 14, color: mensaje.ok ? 'var(--acento)' : 'var(--naranja)' }}>{mensaje.t}</p>
           )}
 
           <button onClick={enviar} disabled={enviando} style={{
             width: '100%', marginTop: 20, padding: '14px 0', border: 'none', borderRadius: 2,
-            background: 'var(--acento)', color: 'var(--fondo)', fontFamily: 'Space Mono, monospace',
-            fontWeight: 700, fontSize: 11, letterSpacing: '0.15em', cursor: enviando ? 'wait' : 'pointer',
+            background: 'var(--acento)', color: 'var(--crema)', fontFamily: 'var(--font-ui)',
+            fontWeight: 700, fontSize: 13, letterSpacing: '0.15em', cursor: enviando ? 'wait' : 'pointer',
             opacity: enviando ? 0.6 : 1,
           }}>
             {enviando ? 'ENVIANDO…' : 'AGREGAR AL MAPA →'}

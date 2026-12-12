@@ -1,94 +1,61 @@
-import { useState } from 'react';
-import { NavLink } from 'react-router';
+import { NavLink, useLocation, useNavigate } from 'react-router';
+
+const enlace = (isActive) => ({
+  textDecoration: 'none', fontSize: 12, letterSpacing: '0.12em', textTransform: 'uppercase',
+  color: isActive ? 'var(--crema)' : 'rgba(255,248,225,0.78)',
+  padding: '17px 10px 15px', borderBottom: `3px solid ${isActive ? 'var(--amarillo)' : 'transparent'}`,
+});
 
 function Header() {
-  const [menuOpen, setMenuOpen] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // El formulario vive en la página del mapa: se abre por evento
+  const abrirFormulario = () => {
+    const enMapa = location.pathname === '/';
+    if (!enMapa) navigate('/');
+    setTimeout(() => window.dispatchEvent(new Event('abrir-formulario')), enMapa ? 0 : 400);
+  };
 
   return (
-    <div style={{
-      position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1100,
-      height: '52px',
-      background: 'var(--fondo)',
-      borderBottom: '1px solid var(--borde-hover)',
-      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-      padding: '0 20px',
+    <header style={{
+      position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1100, height: 52,
+      background: 'var(--verde)', borderBottom: '2px solid var(--tinta)',
+      display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px',
+      fontFamily: 'var(--font-ui)',
     }}>
+      <style>{`
+        @media (max-width: 640px) {
+          .nav-mapa { display: none !important; }
+          .nav-logo { font-size: 14px !important; }
+          .nav-contrib-txt { display: none !important; }
+          .nav-contrib-plus { display: inline !important; }
+        }
+      `}</style>
+
       <NavLink to="/" style={{ textDecoration: 'none' }}>
-        <div style={{
-          fontFamily: 'Bungee, sans-serif',
-          fontSize: '15px', letterSpacing: '0.08em',
-          color: 'var(--texto)',
-        }}>
-          LA <span style={{ color: 'var(--acento)' }}>FERIA</span> INFINITA
+        <div className="nav-logo" style={{ fontFamily: 'var(--font-display)', fontSize: 18, letterSpacing: '0.03em', color: 'var(--crema)', whiteSpace: 'nowrap', textShadow: '2px 2px 0 var(--tinta)' }}>
+          LA <span style={{ color: 'var(--amarillo)' }}>FERIA</span> INFINITA
         </div>
       </NavLink>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-        <div style={{
-          fontSize: '9px', letterSpacing: '0.2em', textTransform: 'uppercase',
-          color: 'var(--texto-muted)',
-        }}>
-          Mapa Sonoro · Abya Yala
-        </div>
-
-        <NavLink to="/" style={{ textDecoration: 'none' }}>
-          <div style={{
-            fontSize: '9px', letterSpacing: '0.15em', textTransform: 'uppercase',
-            color: 'var(--texto-muted)', padding: '5px 10px', cursor: 'pointer',
+      <nav style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+        <NavLink to="/" end className="nav-mapa" style={({ isActive }) => enlace(isActive)}>Mapa</NavLink>
+        <NavLink to="/audios" style={({ isActive }) => enlace(isActive)}>Audios</NavLink>
+        <NavLink to="/proyecto" style={({ isActive }) => enlace(isActive)}>El proyecto</NavLink>
+        <button
+          type="button" onClick={abrirFormulario} aria-label="Contribuir con una feria"
+          style={{
+            marginLeft: 10, fontFamily: 'inherit', fontSize: 12, letterSpacing: '0.12em', textTransform: 'uppercase',
+            color: 'var(--tinta)', background: 'var(--amarillo)', border: '2px solid var(--tinta)', boxShadow: '2px 2px 0 var(--tinta)', borderRadius: 2,
+            padding: '8px 14px', cursor: 'pointer', fontWeight: 700,
           }}
-            onMouseEnter={e => e.target.style.color = 'var(--texto)'}
-            onMouseLeave={e => e.target.style.color = 'var(--texto-muted)'}
-          >
-            Mapa
-          </div>
-        </NavLink>
-
-        <NavLink to="/audios" style={{ textDecoration: 'none' }}>
-          <div style={{
-            fontSize: '9px', letterSpacing: '0.15em', textTransform: 'uppercase',
-            color: 'var(--texto-muted)', padding: '5px 10px', cursor: 'pointer',
-          }}
-            onMouseEnter={e => e.target.style.color = 'var(--texto)'}
-            onMouseLeave={e => e.target.style.color = 'var(--texto-muted)'}
-          >
-            Audios
-          </div>
-        </NavLink>
-
-        <NavLink to="/proyecto" style={{ textDecoration: 'none' }}>
-          <div style={{
-            fontSize: '9px', letterSpacing: '0.15em', textTransform: 'uppercase',
-            color: 'var(--texto-muted)', padding: '5px 10px', cursor: 'pointer',
-          }}
-            onMouseEnter={e => e.target.style.color = 'var(--texto)'}
-            onMouseLeave={e => e.target.style.color = 'var(--texto-muted)'}
-          >
-            El proyecto
-          </div>
-        </NavLink>
-
- <NavLink to="/contribuir" style={{ textDecoration: 'none' }}>
-  <div style={{
-    fontSize: '9px', letterSpacing: '0.15em', textTransform: 'uppercase',
-    color: 'var(--acento)',
-    border: '1px solid rgba(200,245,53,0.4)',
-    padding: '5px 12px', cursor: 'pointer',
-    transition: 'background 0.2s',
-  }}
-    onMouseEnter={e => {
-      e.currentTarget.style.background = 'var(--acento)';
-      e.currentTarget.style.color = 'var(--fondo)';
-    }}
-    onMouseLeave={e => {
-      e.currentTarget.style.background = 'transparent';
-      e.currentTarget.style.color = 'var(--acento)';
-    }}
-  >
-    + Contribuir
-  </div>
-</NavLink>
-      </div>
-    </div>
+        >
+          <span className="nav-contrib-txt">+ Contribuir</span>
+          <span className="nav-contrib-plus" style={{ display: 'none', fontSize: 16, lineHeight: 1 }}>+</span>
+        </button>
+      </nav>
+    </header>
   );
 }
 
